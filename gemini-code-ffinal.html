@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BEINTIE CLINIC - Hệ Thống Quản Lý Toàn Diện</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        @media print {
+            @page { size: A4; margin: 15mm; }
+            header, .no-print, .nav-tabs, #search-area, .admin-controls { display: none !important; }
+            #e-invoice { display: block !important; width: 100% !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+        }
+
+        .active-tab { border-bottom: 4px solid #f97316; color: #f97316 !important; }
+        .product-row:hover { background-color: #f1f5f9; }
+        .logo-box { background: white; padding: 4px; border-radius: 8px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <header class="bg-[#2c4e4d] text-white shadow-lg sticky top-0 z-50 no-print">
+        <div class="container mx-auto px-6 py-3 flex flex-col md:row items-center justify-between gap-4">
+            <div class="flex items-center space-x-4">
+                <div class="logo-box">
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0sOyc4kGfiN2hFPJAc2bq4-XnSqsuUgeFbsITY5Z8ttXi5yAi" alt="Logo" class="h-12 w-auto">
+                </div>
+                <div class="border-l pl-4 border-teal-700">
+                    <h1 class="text-xl font-extrabold tracking-tighter">BEINTIE CLINIC</h1>
+                    <p class="text-[9px] uppercase tracking-widest text-orange-400">Professional Healthcare</p>
+                </div>
+            </div>
+            
+            <nav class="flex space-x-2 nav-tabs">
+                <button onclick="showSection('products')" id="tab-products" class="px-4 py-2 font-bold text-xs active-tab">SẢN PHẨM</button>
+                <button onclick="showSection('history')" id="tab-history" class="px-4 py-2 font-bold text-xs hover:text-orange-300 transition">LỊCH SỬ</button>
+                <button onclick="showSection('cart')" class="px-4 py-2 font-bold text-xs relative">
+                    GIỎ HÀNG <span id="cart-count" class="ml-1 bg-orange-500 px-2 py-0.5 rounded-full text-[10px]">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        
+        <section id="products" class="no-print">
+            <div class="bg-white p-6 rounded-2xl shadow-sm mb-6 border border-teal-100 admin-controls">
+                <h3 class="text-sm font-bold mb-4 text-teal-800 uppercase tracking-wider">Quản lý kho hàng</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" id="new-p-name" placeholder="Tên sản phẩm mới..." class="border p-2.5 rounded-lg text-sm">
+                    <input type="number" id="new-p-price" placeholder="Giá bán (VNĐ)..." class="border p-2.5 rounded-lg text-sm">
+                    <button onclick="addNewProduct()" class="bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800 transition py-2">THÊM VÀO KHO</button>
+                </div>
+            </div>
+
+            <div id="search-area" class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4 bg-white p-4 rounded-xl shadow-sm">
+                <div class="relative w-full md:w-96">
+                    <input type="text" id="search-input" oninput="filterProducts()" placeholder="Tìm tên sản phẩm..." class="w-full border-2 border-gray-100 rounded-xl pl-10 pr-4 py-2 text-sm outline-none focus:border-teal-600">
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-300"></i>
+                </div>
+                <p class="text-xs text-gray-400 font-medium italic">* Click "X" để xóa sản phẩm khỏi danh sách</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+                <div id="products-list" class="divide-y"></div>
+            </div>
+        </section>
+
+        <section id="cart" class="hidden no-print">
+            <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-4" id="cart-content"></div>
+                <div id="cart-summary" class="hidden bg-white p-8 rounded-3xl shadow-2xl border-t-8 border-teal-700">
+                    <h3 class="font-bold mb-6 text-gray-400 uppercase text-xs tracking-widest">Thông tin đơn hàng</h3>
+                    <input type="text" id="cust-name" placeholder="Tên khách hàng" class="w-full border p-3 rounded-xl mb-3 text-sm">
+                    <input type="tel" id="cust-phone" placeholder="Số điện thoại" class="w-full border p-3 rounded-xl mb-8 text-sm">
+                    <div class="flex justify-between font-black text-2xl mb-8 border-t pt-6 text-teal-900">
+                        <span>TỔNG CỘNG:</span>
+                        <span id="cart-total">0đ</span>
+                    </div>
+                    <button onclick="checkout('bank')" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold mb-3 shadow-lg hover:bg-blue-700 transition">THANH TOÁN VIETQR</button>
+                    <button onclick="checkout('cash')" class="w-full bg-[#2c4e4d] text-white py-4 rounded-xl font-bold hover:opacity-90 shadow-lg transition">TIỀN MẶT</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="history" class="hidden no-print">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="p-4 text-left">Ngày</th>
+                            <th class="p-4 text-left">Khách hàng</th>
+                            <th class="p-4 text-right">Tổng tiền</th>
+                            <th class="p-4 text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-list" class="divide-y"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="bank-payment" class="hidden py-10 no-print text-center">
+            <div class="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-2xl border">
+                <img src="https://vietqr.net/portal-v2/images/img/Logo-VietQR.png" class="h-6 mx-auto mb-6">
+                <div id="qr-bank-container" class="mb-6 p-2 bg-gray-50 border rounded-2xl inline-block"></div>
+                <div class="bg-blue-50 p-4 rounded-xl text-sm font-bold mb-6">
+                    <p class="mb-1">Số tiền: <span id="qr-amount-text" class="text-red-600"></span></p>
+                    <p>Nội dung: <span id="qr-memo-text" class="text-blue-700 font-mono text-xs"></span></p>
+                </div>
+                <button onclick="verifyAndFinish()" class="w-full bg-teal-700 text-white py-4 rounded-xl font-bold shadow-lg">XÁC NHẬN & XUẤT HÓA ĐƠN</button>
+            </div>
+        </section>
+
+        <section id="e-invoice" class="hidden mx-auto bg-white p-12 text-gray-800" style="max-width: 210mm; min-height: 297mm;">
+            <div class="flex justify-between items-start mb-12 border-b-4 border-teal-900 pb-8">
+                <div class="flex gap-6">
+                    <div class="border p-1 rounded-lg"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0sOyc4kGfiN2hFPJAc2bq4-XnSqsuUgeFbsITY5Z8ttXi5yAi" class="h-16"></div>
+                    <div>
+                        <h2 class="text-2xl font-black text-teal-900 uppercase">BEINTIE CLINIC</h2>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Hóa đơn điện tử nội bộ</p>
+                        <p class="text-[11px] mt-2 italic">Professional Healthcare Services</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="inv-qr-info" class="mb-2"></div>
+                    <p class="text-[9px] font-bold text-gray-400">ORDER AUTHENTICATED</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-10 mb-10 text-sm">
+                <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                    <h4 class="text-[10px] font-black text-gray-400 uppercase border-b mb-3 pb-1">Khách hàng</h4>
+                    <div id="inv-cust-info" class="space-y-1"></div>
+                </div>
+                <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                    <h4 class="text-[10px] font-black text-gray-400 uppercase border-b mb-3 pb-1">Chi tiết phiếu</h4>
+                    <p id="inv-code-text"></p>
+                    <p id="inv-date-text"></p>
+                    <p id="inv-method-text" class="font-bold text-teal-700"></p>
+                </div>
+            </div>
+
+            <table class="w-full text-sm mb-12">
+                <thead>
+                    <tr class="border-y-2 border-teal-900 bg-gray-50 font-bold uppercase text-[11px]">
+                        <th class="py-4 text-left px-3">Nội dung sản phẩm / dịch vụ</th>
+                        <th class="py-4 text-center w-20">SL</th>
+                        <th class="py-4 text-right px-3 w-40">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody id="inv-items" class="divide-y border-b"></tbody>
+            </table>
+
+            <div class="flex justify-end mb-20 px-3">
+                <div class="w-72 border-t-4 border-teal-900 pt-4">
+                    <div class="flex justify-between items-center text-2xl font-black">
+                        <span>TỔNG CỘNG:</span>
+                        <span id="inv-total-text" class="text-red-700"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 text-center text-xs gap-20">
+                <div><p class="font-black uppercase mb-24 italic">Người lập biểu</p><p class="font-bold border-t pt-2 uppercase">BEINTIE CLINIC</p></div>
+                <div><p class="font-black uppercase mb-24 italic">Người mua hàng</p><p class="font-bold border-t pt-2 uppercase" id="inv-sign-name"></p></div>
+            </div>
+
+            <div class="mt-20 flex justify-center gap-4 no-print">
+                <button onclick="window.print()" class="bg-teal-900 text-white px-12 py-3 rounded-full font-bold shadow-xl transition hover:scale-105">IN HÓA ĐƠN</button>
+                <button onclick="location.reload()" class="bg-gray-200 text-gray-700 px-12 py-3 rounded-full font-bold transition hover:scale-105">VỀ TRANG CHỦ</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Danh sách sản phẩm ban đầu
+        const initialProducts = [
+            {id: 1, name: "Compliment No Problem Bio-Active Complex Facial Wash Gel With Tea Tree Oil", price: 145000},
+            {id: 2, name: "Compliment No Problem Facial Wash Gel With Salicylic Acid", price: 145000},
+            {id: 3, name: "Compliment No Problem 3 in 1 Gel Scrub Mask", price: 165000},
+            {id: 4, name: "Compliment No Problem Toner With Salicylic Acid", price: 135000},
+            {id: 5, name: "Compliment No Problem Mattifying Face Cream", price: 155000},
+            {id: 6, name: "Compliment No Problem Sos Spot Gel", price: 115000},
+            {id: 7, name: "Compliment Salicylic Acid 2% Solution", price: 125000},
+            {id: 8, name: "Compliment Niacinamide 10% Serum", price: 185000},
+            {id: 9, name: "Compliment Hyaluronic Acid 5% Serum", price: 185000},
+            {id: 10, name: "Compliment Vitamin C Serum", price: 195000},
+            {id: 11, name: "Compliment Retinol Serum", price: 215000},
+            {id: 12, name: "Compliment AHA BHA PHA Peeling Solution", price: 225000},
+            {id: 13, name: "Compliment Panthenol Cooling Gel", price: 140000},
+            {id: 14, name: "Compliment Panthenol Foam Spray", price: 160000},
+            {id: 15, name: "Compliment Aqua Peeling Facial Gel", price: 150000},
+            {id: 16, name: "Compliment MezoDerm Facial Day Cream", price: 285000},
+            {id: 17, name: "Compliment MezoDerm Facial Night Cream", price: 285000},
+            {id: 18, name: "Compliment MezoDerm Eye Contour Gel", price: 195000},
+            {id: 19, name: "Compliment MezoDerm Enriched Facial Mask", price: 175000},
+            {id: 20, name: "Compliment Hydrating Water-Based Cleanser", price: 145000},
+            {id: 21, name: "Compliment Micellar Water For Sensitive Skin", price: 155000},
+            {id: 22, name: "Compliment Bio-Botox Lifting Face Cream", price: 320000},
+            {id: 23, name: "Compliment Bio-Botox Eye Serum", price: 245000},
+            {id: 24, name: "Compliment Argan Oil Facial Day Cream", price: 275000},
+            {id: 25, name: "Compliment Argan Oil Night Facial Oil-Serum", price: 295000},
+            {id: 26, name: "Compliment Argan Oil & Horse Chestnut Hand Cream", price: 95000},
+            {id: 27, name: "Compliment Keratin & Arginine Hair Mask", price: 185000},
+            {id: 28, name: "Compliment Keratin & Arginine Shampoo", price: 175000},
+            {id: 29, name: "Compliment Keratin & Arginine Conditioner", price: 175000},
+            {id: 30, name: "Compliment Selenium+ Hair Growth Stimulating Mask", price: 195000},
+            {id: 31, name: "Compliment Selenium+ Hair Growth Serum Capsules", price: 220000},
+            {id: 32, name: "Compliment Naturalis Hot Therapy Hair Mask with Red Pepper", price: 185000},
+            {id: 33, name: "Compliment Naturalis Hair Mask with Mustard", price: 185000},
+            {id: 34, name: "Compliment Naturalis Hair Mask with Onion Extract", price: 185000},
+            {id: 35, name: "Compliment Expert Care Hair Serum for Damaged Hair", price: 165000},
+            {id: 36, name: "Compliment Expert Care Shampoo for Color Protection", price: 175000},
+            {id: 37, name: "Compliment Slim & Detox Body Scrub with Coffee", price: 195000},
+            {id: 38, name: "Compliment Slim & Detox Fat Burning Gel", price: 210000},
+            {id: 39, name: "Compliment Slim & Detox Anti-Cellulite Thermo-Gel", price: 210000},
+            {id: 40, name: "Compliment Slim & Detox Modeling Body Wrap", price: 240000},
+            {id: 41, name: "Compliment Daily Moisturizing Body Lotion", price: 165000},
+            {id: 42, name: "Compliment Hand and Nail Balm With Aloe Vera", price: 85000},
+            {id: 43, name: "Compliment Foot Cream with Urea for Cracked Heels", price: 110000},
+            {id: 44, name: "Compliment Cooling Foot Gel with Menthol", price: 110000},
+            {id: 45, name: "Compliment Charcoal Black Mask Peel-Off", price: 145000},
+            {id: 46, name: "Compliment White Mask Lifting & Illuminating", price: 145000},
+            {id: 47, name: "Compliment Green Mask For Oily Skin with Green Clay", price: 145000},
+            {id: 48, name: "Compliment Pink Mask with Pink Clay and Rose Water", price: 145000},
+            {id: 49, name: "Compliment Yellow Mask with Vitamin C and Papaya", price: 145000},
+            {id: 50, name: "Compliment Blue Mask with Sea Minerals and Algae", price: 145000},
+            {id: 51, name: "V.Rohto New - Thuốc nhỏ mắt", price: 55000},
+            {id: 52, name: "V.Rohto Vitamin - Dưỡng mắt", price: 60000}
+        ];
+
+        let db_products = JSON.parse(localStorage.getItem('btc_inventory')) || initialProducts;
+        let cart = [];
+        let history = JSON.parse(localStorage.getItem('btc_history')) || [];
+        let currentOrder = null;
+
+        // Quản lý Kho hàng
+        function addNewProduct() {
+            const name = document.getElementById('new-p-name').value;
+            const price = parseInt(document.getElementById('new-p-price').value);
+            if(!name || !price) return alert("Vui lòng nhập đủ thông tin!");
+            
+            const newP = { id: Date.now(), name, price };
+            db_products.push(newP);
+            saveInventory();
+            renderProducts();
+            document.getElementById('new-p-name').value = '';
+            document.getElementById('new-p-price').value = '';
+        }
+
+        function deleteProduct(id) {
+            if(confirm("Xác nhận xóa sản phẩm này vĩnh viễn?")) {
+                db_products = db_products.filter(p => p.id !== id);
+                saveInventory();
+                renderProducts();
+            }
+        }
+
+        function saveInventory() { localStorage.setItem('btc_inventory', JSON.stringify(db_products)); }
+
+        // Hiển thị & Điều hướng
+        function showSection(id) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active-tab'));
+            document.getElementById(id).classList.remove('hidden');
+            const tabBtn = document.getElementById('tab-' + id);
+            if(tabBtn) tabBtn.classList.add('active-tab');
+            if(id === 'cart') renderCart();
+            if(id === 'history') renderHistory();
+            window.scrollTo(0,0);
+        }
+
+        function renderProducts(data = db_products) {
+            document.getElementById('products-list').innerHTML = data.map(p => `
+                <div class="flex items-center justify-between p-4 product-row transition">
+                    <div class="flex-1">
+                        <span class="font-semibold text-gray-700 text-sm">${p.name}</span>
+                        <div class="text-[10px] text-teal-600 font-bold mt-1">${p.price.toLocaleString()} VNĐ</div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <button onclick="addToCart(${p.id})" class="bg-[#2c4e4d] text-white px-4 py-1.5 rounded-lg text-[10px] font-bold hover:bg-black uppercase">Mua</button>
+                        <button onclick="deleteProduct(${p.id})" class="text-red-300 hover:text-red-600 text-xs px-2">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterProducts() {
+            const t = document.getElementById('search-input').value.toLowerCase();
+            renderProducts(db_products.filter(p => p.name.toLowerCase().includes(t)));
+        }
+
+        function addToCart(id) {
+            const p = db_products.find(x => x.id === id);
+            const item = cart.find(x => x.id === id);
+            if(item) item.qty++; else cart.push({...p, qty: 1});
+            document.getElementById('cart-count').innerText = cart.reduce((a,b)=>a+b.qty,0);
+        }
+
+        function renderCart() {
+            const content = document.getElementById('cart-content');
+            if(cart.length === 0) {
+                content.innerHTML = `<div class="text-center py-20 bg-white rounded-xl text-gray-400">Giỏ hàng trống</div>`;
+                document.getElementById('cart-summary').classList.add('hidden');
+                return;
+            }
+            document.getElementById('cart-summary').classList.remove('hidden');
+            content.innerHTML = cart.map(item => `
+                <div class="flex items-center justify-between bg-white p-5 rounded-2xl shadow-sm border border-gray-50">
+                    <div class="font-bold text-sm text-gray-600">${item.name}</div>
+                    <div class="flex items-center gap-6">
+                        <div class="flex border rounded-lg overflow-hidden bg-gray-50">
+                            <button onclick="changeQty(${item.id},-1)" class="px-3 py-1 hover:bg-gray-200">-</button>
+                            <span class="px-3 py-1 font-bold text-xs">${item.qty}</span>
+                            <button onclick="changeQty(${item.id},1)" class="px-3 py-1 hover:bg-gray-200">+</button>
+                        </div>
+                        <span class="w-24 text-right font-black text-teal-800">${(item.price * item.qty).toLocaleString()}đ</span>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('cart-total').innerText = cart.reduce((a,b)=>a+(b.price*b.qty),0).toLocaleString() + 'đ';
+        }
+
+        function changeQty(id, d) {
+            const i = cart.findIndex(x => x.id === id);
+            cart[i].qty += d;
+            if(cart[i].qty <= 0) cart.splice(i, 1);
+            renderCart();
+            document.getElementById('cart-count').innerText = cart.reduce((a,b)=>a+b.qty,0);
+        }
+
+        // Thanh toán & Hóa đơn
+        function checkout(method) {
+            const name = document.getElementById('cust-name').value || "Khách lẻ";
+            const phone = document.getElementById('cust-phone').value || "N/A";
+            const total = cart.reduce((a,b)=>a+(b.price*b.qty),0);
+            const orderId = 'BTC-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+            
+            currentOrder = {
+                id: orderId,
+                date: new Date().toLocaleString('vi-VN'),
+                customer: name,
+                phone: phone,
+                items: [...cart],
+                total: total,
+                method: method === 'bank' ? 'Chuyển khoản VietQR' : 'Tiền mặt'
+            };
+
+            if(method === 'bank') {
+                showSection('bank-payment');
+                document.getElementById('qr-amount-text').innerText = total.toLocaleString() + ' VNĐ';
+                document.getElementById('qr-memo-text').innerText = "BEINTIE " + orderId;
+                const qrUrl = `https://img.vietqr.io/image/MB-0326492797-qr_only.png?amount=${total}&addInfo=BEINTIE%20${orderId}`;
+                document.getElementById('qr-bank-container').innerHTML = `<img src="${qrUrl}" class="w-64 h-64">`;
+            } else {
+                verifyAndFinish();
+            }
+        }
+
+        function verifyAndFinish() {
+            const pass = prompt("NHẬP MẬT KHẨU ĐỂ XUẤT HÓA ĐƠN ĐIỆN TỬ:");
+            if(pass === "010101") {
+                history.unshift(currentOrder);
+                localStorage.setItem('btc_history', JSON.stringify(history));
+                cart = [];
+                document.getElementById('cart-count').innerText = 0;
+                printInvoice(currentOrder);
+            } else {
+                alert("Mật khẩu không chính xác. Vui lòng kiểm tra lại!");
+            }
+        }
+
+        function printInvoice(order) {
+            showSection('e-invoice');
+            document.getElementById('inv-code-text').innerText = "Mã đơn: " + order.id;
+            document.getElementById('inv-date-text').innerText = "Ngày: " + order.date;
+            document.getElementById('inv-method-text').innerText = order.method;
+            document.getElementById('inv-cust-info').innerHTML = `<p class="font-black">${order.customer.toUpperCase()}</p><p>${order.phone}</p>`;
+            document.getElementById('inv-sign-name').innerText = order.customer.toUpperCase();
+            
+            document.getElementById('inv-items').innerHTML = order.items.map(i => `
+                <tr>
+                    <td class="py-4 px-3 font-medium text-gray-600">${i.name}</td>
+                    <td class="py-4 text-center font-bold">${i.qty}</td>
+                    <td class="py-4 text-right px-3 font-black text-teal-900">${(i.price*i.qty).toLocaleString()}đ</td>
+                </tr>
+            `).join('');
+            document.getElementById('inv-total-text').innerText = order.total.toLocaleString() + ' VNĐ';
+            
+            const qrText = encodeURIComponent(`BILL: ${order.id} | KH: ${order.customer} | TOTAL: ${order.total}`);
+            document.getElementById('inv-qr-info').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${qrText}" class="ml-auto p-1 bg-white border">`;
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            if(history.length === 0) {
+                list.innerHTML = `<tr><td colspan="4" class="p-10 text-center text-gray-400">Chưa có giao dịch</td></tr>`;
+                return;
+            }
+            list.innerHTML = history.map((o, idx) => `
+                <tr>
+                    <td class="p-4 text-xs font-mono">${o.date}</td>
+                    <td class="p-4"><div class="font-bold">${o.customer}</div><div class="text-[10px] text-gray-400">${o.id}</div></td>
+                    <td class="p-4 text-right font-black text-teal-800">${o.total.toLocaleString()}đ</td>
+                    <td class="p-4 text-center">
+                        <button onclick="reprint(${idx})" class="text-blue-500 mr-4"><i class="fas fa-print"></i></button>
+                        <button onclick="delHistory(${idx})" class="text-red-300"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function reprint(i) { printInvoice(history[i]); }
+        function delHistory(i) { if(confirm("Xóa lịch sử này?")) { history.splice(i,1); localStorage.setItem('btc_history', JSON.stringify(history)); renderHistory(); } }
+
+        // Khởi động
+        renderProducts();
+    </script>
+</body>
+</html>
